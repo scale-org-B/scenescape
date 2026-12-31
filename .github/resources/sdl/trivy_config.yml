@@ -1,0 +1,29 @@
+---
+# SPDX-FileCopyrightText: (C) 2025 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+exit-code: 1
+format: "table"
+ignorefile: ".github/resources/sdl/.trivyignore.yaml"
+list-all-pkgs: true
+misconfiguration:
+  helm:
+    set:
+      - supass=demo
+      - pgserver.password=demo
+scan:
+  scanners:
+    - vuln
+    - misconfig
+    - secret
+  skip-files:
+    - "scene_common/Dockerfile"
+  skip-dirs:
+    - ".github"
+    - "tests"
+    - "sample_data/sample_app"
+severity:
+  - CRITICAL
+  - HIGH
+vulnerability:
+  ignore-unfixed: true

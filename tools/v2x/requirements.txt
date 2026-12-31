@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: (C) 2025 - 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# MQTT client library
+paho-mqtt==2.1.0
+
+# HTTP requests for V2X API
+requests==2.33.0
+
+# Numerical operations
+numpy==2.3.5

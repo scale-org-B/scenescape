@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+#
+# Glob 'rules' are used (not exact 'fingerprints') so suppression stays valid
+# across scanner versions and future edits to the deploy helper scripts.
+version: 2
+rules:
+  - id: "AST4"
+    path: "scripts/*.py"
+    reason: >-
+      Reviewed: subprocess calls use argv lists (no shell); required for git
+      sparse-checkout, docker compose/volume helpers, model download, service
+      health checks, and MQTT calibration pub/sub; no credential-path harvesting.
+fingerprints: []

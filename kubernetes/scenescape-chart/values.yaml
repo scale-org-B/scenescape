@@ -1,0 +1,305 @@
+# SPDX-FileCopyrightText: (C) 2025 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Default values for scenescape-chart.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Image repository
+repository: docker.io
+imagePullSecrets: {}
+
+# Service values
+initModels:
+  enabled: false
+  image:
+    repository: docker.io
+    name: python
+    tag: 3.13-slim@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419
+    pullPolicy: IfNotPresent
+  # Model precisions - comma-separated list of: FP32, FP16, INT8
+  modelPrecisions: FP32
+  modelProc: true
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "100m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+modelDownload:
+  enabled: true
+  image:
+    repository: docker.io
+    name: intel/model-download
+    tag: 2027.0.0-20261215-weekly@sha256:db89d0f92792b230471c85cc4d161d96f5a5b84d34b35db71b963285ba3d4ad5
+    pullPolicy: IfNotPresent
+  commandArgs: "--plugins omz,huggingface,ultralytics"
+  parallelDownloads: false
+  initialWaitTimeout: 1800
+  waitTimeout: 1800
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "100m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+
+ntpserv:
+  image:
+    repository: docker.io
+    name: dockurr/chrony
+    tag: 4.8@sha256:3f26c43b64744e57f09a7816ba04c3ba8de1e4c4992cec677101c5225a005947
+    pullPolicy: IfNotPresent
+  ntpServers: "0.pool.ntp.org,1.pool.ntp.org,2.pool.ntp.org,3.pool.ntp.org"
+
+broker:
+  image: eclipse-mosquitto
+  tag: "2.1-alpine@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4"
+  pullPolicy: IfNotPresent
+  uid: 1000
+  gid: 1000
+
+pgserver:
+  image: postgres
+  tag: 17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+  pullPolicy: IfNotPresent
+  repository: "docker.io"
+  storage: 500Mi
+  password: ""
+
+web:
+  image: intel/scenescape-manager
+  pullPolicy: IfNotPresent
+  # Comma-separated host list passed to Django ALLOWED_HOSTS via
+  # SCENESCAPE_ALLOWED_HOSTS. If empty - defaults to:
+  # ['127.0.0.1', 'localhost', 'web.scenescape.svc.cluster.local', 'web.scenescape.intel.com']
+  allowedHosts: ""
+  # Maximum accepted ptz_calibration quality.reprojection_rms_px, in pixels.
+  # Empty keeps the Manager image default (12.0).
+  ptzCalibrationResidualThresholdPx: ""
+
+scene:
+  image: intel/scenescape-controller
+  pullPolicy: IfNotPresent
+  # PTZ pose consumption; both modes are off by default and mutually exclusive.
+  # shadowMode only observes and logs; enabled gates PTZ detections and projects them
+  # with the PoseContext. Sources come from positioning.assignments.
+  ptz:
+    enabled: false
+    shadowMode: false
+    # Deployment-owned bounds, all required (no defaults) when either mode is on:
+    # max_pose_age_s, max_clock_offset_s, max_detection_pipeline_latency_s,
+    # max_detection_timestamp_uncertainty_s; optional shadow: {run_id, per_decision, sample_every_n}.
+    config: {}
+
+analytics:
+  image: intel/scenescape-analytics
+  pullPolicy: IfNotPresent
+  # regulated, unregulated, or none
+  visibilityTopic: regulated
+
+tracker:
+  enabled: false
+  image: intel/scenescape-tracker
+  pullPolicy: IfNotPresent
+  logLevel: info
+  # PTZ pose consumption; both modes are off by default and mutually exclusive.
+  # shadowMode only observes and logs; enabled gates PTZ detections and projects them
+  # with the PoseContext. Sources come from positioning.assignments.
+  ptz:
+    enabled: false
+    shadowMode: false
+    # Deployment-owned bounds, all required (no defaults) when either mode is on:
+    # max_pose_age_s, max_clock_offset_s, max_detection_pipeline_latency_s,
+    # max_detection_timestamp_uncertainty_s; optional shadow: {run_id, per_decision, sample_every_n}.
+    config: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "2"
+      memory: 512Mi
+
+autocalibration:
+  image: intel/scenescape-autocalibration
+  pullPolicy: IfNotPresent
+  modelStorage: 1Gi
+  modelStorageClassName: ""
+  # When true, skip the background NetVLAD download sidecar.
+  # The app starts without waiting for it; AprilTag calibration works
+  # immediately, and markerless calibration works once the model lands
+  # on the netvlad PVC. Deployment smoke tests do not need markerless.
+  skipModelDownload: false
+
+kubeclient:
+  enabled: true
+  image: intel/scenescape-manager
+  pullPolicy: IfNotPresent
+  vaPipeline:
+    repository: docker.io
+    image: intel/dlstreamer-pipeline-server
+    tag: "2027.0.0-20261215-weekly-ubuntu26-2.0@sha256:a8d3a43ea4fbc90de4f07b2247d8cb2ab9d10353415f673c9209e35618549fe1"
+    pullPolicy: IfNotPresent
+
+models:
+  # models storage size
+  storage: 50Gi
+  storageClassName: ""
+
+reid:
+  enabled: true
+  # Vector database backend for re-identification: vdms or qdrant.
+  # The backends are alternatives; exactly one is deployed as the "reid" service.
+  backend: vdms
+  # Descriptor lifetime in seconds; 0 disables retention (REID_DESCRIPTOR_TTL_SECS).
+  descriptorTtlSecs: 86400
+  # How often the controller asks the backend to purge expired descriptors
+  # (REID_PURGE_INTERVAL_SECS).
+  purgeIntervalSecs: 300
+  vdms:
+    image:
+      repository: docker.io
+      name: intellabs/vdms
+      tag: v2.12.0@sha256:7b8a655ac3d42e5e86daa012762bd4d7f6e6a9faf842b0db7857fd39ea9eb45f
+      pullPolicy: IfNotPresent
+  qdrant:
+    image:
+      repository: docker.io
+      name: qdrant/qdrant
+      tag: v1.13.2@sha256:81bdf0a9deedbeec68eed207145ade0b9d5db15e2f84069180711aa9698445b1
+      pullPolicy: IfNotPresent
+
+clusterAnalytics:
+  enabled: false
+  image: intel/scenescape-cluster-analytics
+  pullPolicy: IfNotPresent
+  webUI:
+    enabled: false
+
+positioning:
+  enabled: false
+  image: intel/scenescape-positioning
+  pullPolicy: IfNotPresent
+  logLevel: INFO
+  resolverId: positioning-default
+  # Source ownership manifest (source_id -> resolver_id). Positioning validates its
+  # sources against it. Empty: no source may publish poses.
+  assignments: {}
+  # Rendered as positioning.json (runtime keys; resolver_id comes from resolverId).
+  # Every source must be assigned to resolverId above. A source without
+  # credentials_file reads /run/secrets/onvif/<source_id>.json.
+  config:
+    poll_interval_s: 0.2
+    max_pose_age_s: 0.5
+    max_timestamp_uncertainty_s: 0.1
+    max_clock_offset_s: 0.05
+    target_reprojection_rms_px: 12.0
+    sample_ring_buffer_size: 64
+    calibration_refresh_interval_s: 30.0
+    # <source_id>:
+    #   type: onvif_ptz
+    #   host: 192.0.2.10
+    #   scheme: https
+    #   port: 443
+    #   move_status: get_status
+    sources: {}
+  # ONVIF credentials mounted read-only at /run/secrets/onvif, one
+  # <source_id>.json ({"username": ..., "password": ...}) key per source.
+  # Set either existingSecret or sources (chart-created Secret), not both.
+  onvifCredentials:
+    existingSecret: ""
+    # Increment after rotating the referenced Secret to restart pollers without
+    # putting credential values or their hashes into the pod template.
+    rolloutRevision: ""
+    # <source_id>: {username: ..., password: ...}
+    sources: {}
+  # Additional volumes/mounts for the Positioning container, e.g. a camera CA
+  # bundle referenced by a source's tls_ca_file.
+  extraVolumes: []
+  extraVolumeMounts: []
+  # Positioning egress is limited to broker, Manager, NTP, DNS and these
+  # deployment-owned camera address ranges. Custom ONVIF ports must be added.
+  networkPolicy:
+    cameraCIDRs: []
+    cameraPorts:
+      - 80
+      - 443
+
+mapping:
+  enabled: false
+  image: intel/scenescape-mapping
+  model: "" # one of [mapanything, vggt], empty value uses mapanything
+  pullPolicy: IfNotPresent
+
+# Used as init container in some deployments to wait for dependent services
+busyboxImage:
+  repository: docker.io
+  name: busybox
+  tag: 1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+  pullPolicy: IfNotPresent
+
+# media folder pvc details
+media:
+  storage: 500Mi
+  storageClassName: ""
+
+# datasets
+datasets:
+  storage: 500Mi
+  storageClassName: ""
+
+# migrations
+migrations:
+  storage: 100Mi
+  storageClassName: ""
+
+# PVC
+pvc:
+  storageClassName: ""
+
+# External access
+service:
+  annotations: {}
+
+ingress:
+  enabled: true
+  className: ""
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "128m"
+
+loadBalancer:
+  enabled: false
+  externalTrafficPolicy: Local
+  loadBalancerIP: ""
+  annotations: {}
+
+nodePort:
+  enabled: false
+  annotations: {}
+
+mqttService:
+  annotations: {}
+  loadBalancer:
+    enabled: false
+    externalTrafficPolicy: Local
+    loadBalancerIP: ""
+    annotations: {}
+  nodePort:
+    enabled: true
+    annotations: {}
+    nodePort: 31883
+
+# Other parameters
+certdomain: ""
+supass: ""
+dbroot: ""
+debug: false
+
+# Proxy configuration
+httpProxy: ""
+httpsProxy: ""
+noProxy: "localhost,127.0.0.1,.local,.svc,.cluster.local,10.244.0.0/16,10.96.0.0/12"

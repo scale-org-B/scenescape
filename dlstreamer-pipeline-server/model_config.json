@@ -1,0 +1,31 @@
+{
+  "retail": {
+    "type": "detect",
+    "params": {
+      "model": "omz/person-detection-retail-0013/FP32/person-detection-retail-0013.xml",
+      "model_proc": "object_detection/person/person-detection-retail-0013.json"
+    },
+    "adapter-params": {
+      "metadatagenpolicy": "detectionPolicy"
+    }
+  },
+  "reid": {
+    "type": "inference",
+    "params": {
+      "model": "ultralytics/public/mars-small128/mars_small128_fp32.xml",
+      "model_proc": "ultralytics/public/mars-small128/mars-small128.json"
+    },
+    "adapter-params": {
+      "metadatagenpolicy": "reidPolicy"
+    }
+  },
+  "pose": {
+    "type": "detect",
+    "params": {
+      "model": "ultralytics/public/yolo11n-pose/FP32/yolo11n-pose.xml"
+    },
+    "adapter-params": {
+      "metadatagenpolicy": "detectionPolicy"
+    }
+  }
+}

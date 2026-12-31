@@ -1,0 +1,387 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: (C) 2021 - 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+set -e
+
+WSUSER=${WSUSER:-scenescape}
+WORKSPACE=${WORKSPACE:-/workspace}
+SECRETSDIR=${SECRETSDIR:-${WORKSPACE}/secrets}
+MANAGERDIR=Scenescape
+
+RUNSECRETS=/run/secrets
+EGL_PLATFORM=${EGL_PLATFORM:-surfaceless}
+
+export EGL_PLATFORM
+
+# Resolve WSUSER home safely without eval.
+WSHOME=$(getent passwd "${WSUSER}" | cut -d: -f6)
+if [ -z "${WSHOME}" ]; then
+    WSHOME="/home/${WSUSER}"
+fi
+MANAGERDIR="${WSHOME}/${MANAGERDIR}"
+MANAGERDIR_UID=$(find "${MANAGERDIR}" -exec stat -c '%u' {} + | sort -rn | head -1)
+
+if [ -d "${WORKSPACE}" ] ; then
+    WSDIR=${HOSTDIR}
+    if [ -z "${WSDIR}" ] ; then
+            WSDIR=${WORKSPACE}
+    fi
+    WSUID=$(stat -c '%u' "${WORKSPACE}"/* | sort -rn | head -1)
+    WSGID=$(stat -c '%g' "${WORKSPACE}"/* | sort -rn | head -1)
+    if [ -n "${HOSTDIR}" ] && ((${WSUID} == 0 || ${WSGID} == 0)); then
+            echo "Detected root ownership in workspace, using manager dir uid:${MANAGERDIR_UID}"
+            echo "Chowning workspace to ${MANAGERDIR_UID}"
+            echo "ls -la ${WORKSPACE}/ before chown:"
+            ls -la "${WORKSPACE}/"
+            chown -R ${MANAGERDIR_UID}:${MANAGERDIR_UID} "${WORKSPACE}/"
+            WSUID=${MANAGERDIR_UID}
+            WSGID=${MANAGERDIR_UID}
+            echo "Chown complete"
+    fi
+
+    # --- Align WSUSER uid/gid with workspace so bind-mounted files are writable ---
+    if [ "$(id -u)" -eq 0 ] && [ -n "${HOSTDIR}" ]; then
+        echo "Workspace ownership: ${WSUID}:${WSGID}"
+
+        if id "${WSUSER}" >/dev/null 2>&1; then
+            echo "Before: ${WSUSER} -> $(id -u ${WSUSER}):$(id -g ${WSUSER})"
+
+            # Ensure a group with the target GID exists
+            if ! getent group "${WSGID}" >/dev/null 2>&1; then
+                if ! groupadd -g "${WSGID}" hostgrp 2>/dev/null; then
+                    echo "ERROR: failed to create group with GID ${WSGID}"
+                    exit 1
+                fi
+            fi
+
+            # Set primary group then uid
+            if ! usermod -g "${WSGID}" "${WSUSER}" 2>/dev/null; then
+                echo "ERROR: failed to set group ${WSGID} for user ${WSUSER}"
+                exit 1
+            fi
+            if ! usermod -u "${WSUID}" "${WSUSER}" 2>/dev/null; then
+                echo "ERROR: failed to set uid ${WSUID} for user ${WSUSER}"
+                exit 1
+            fi
+
+            # Fix ownership of WSUSER home to avoid sudo -H issues
+            WSHOME=$(getent passwd "${WSUSER}" | cut -d: -f6)
+            if [ -z "${WSHOME}" ] || [ "${WSHOME}" = "/" ]; then
+                echo "ERROR: resolved invalid home directory for ${WSUSER}: '${WSHOME}'"
+                exit 1
+            fi
+            if [ -d "${WSHOME}" ]; then
+                if ! chown -R "${WSUID}:${WSGID}" "${WSHOME}" 2>/dev/null; then
+                    echo "ERROR: failed to chown home directory ${WSHOME}"
+                    exit 1
+                fi
+            else
+                echo "WARN: home directory ${WSHOME} not found; skipping chown"
+            fi
+
+            echo "After:  ${WSUSER} -> $(id -u ${WSUSER}):$(id -g ${WSUSER})"
+        else
+            echo "WARN: user ${WSUSER} not found; cannot align uid/gid"
+        fi
+    fi
+
+    if [ -n "${HOSTDIR}" ] ; then
+        if [ "$(id -u)" -ne 0 ]; then
+            echo "ERROR: HOSTDIR bind-mount requires root. Current UID=$(id -u)."
+            echo "Hint: run container as root (docker run -u root) or enable super-shell."
+            exit 1
+        fi
+
+        mkdir -p "${HOSTDIR}"
+        mount --bind "${WORKSPACE}" "${HOSTDIR}"
+        echo "After mount: PWD=$(pwd), id=$(id)"
+
+        cd "${HOSTDIR}"
+        if [ -d "${HOSTDIR}/tests/reports" ]; then
+        stat -c "dir=%n uid=%u gid=%g perms=%A" "${HOSTDIR}/tests/reports"
+        else
+        echo "WARN: ${HOSTDIR}/tests/reports does not exist yet"
+    fi
+
+else
+    cd "${WORKSPACE}"
+fi
+
+else
+    cd "${MANAGERDIR}"
+fi
+
+# If /dev/dri/renderD128 exists, make sure it's in the video group so
+# it can be used for GPU inference
+for ((i=128; i<130; i++))
+do
+    GPUDEV=/dev/dri/renderD${i}
+    if [ -e ${GPUDEV} ] ; then
+        chgrp video ${GPUDEV}
+    fi
+done
+if [ -z "${DBROOT}" ] ; then
+    DBROOT="${WORKSPACE}"
+else
+    case "${DBROOT}" in
+        /* )
+            ;;
+        * )
+            DBROOT=${WORKSPACE}/${DBROOT}
+            ;;
+    esac
+fi
+
+if [ -n "${SECRETSDIR}" ] ; then
+    case "${SECRETSDIR}" in
+        /* )
+            ;;
+        * )
+            SECRETSDIR=${WORKSPACE}/${SECRETSDIR}
+            ;;
+    esac
+fi
+
+while [ $# -gt 0 ] && [ "x$(expr substr "$1" 1 2)" = "x--" ] ; do
+    case "$1" in
+        --shell)
+            DO_SHELL=user
+            shift
+            ;;
+        --super-shell)
+            DO_SHELL=super
+            shift
+            ;;
+        *)
+            echo "Unknown flag $1"
+            exit 1
+    esac
+done
+
+echo "TIMEZONE IS" ${TZ}
+
+START_WEBSERVER=0
+# shellcheck disable=SC2034 # set by options, not read by this script
+START_DATABASE=0
+
+case "$1" in
+    webserver)
+        START_WEBSERVER=1
+        shift
+        ;;
+    database)
+        START_DATABASE=1
+        shift
+        ;;
+    server)
+        START_WEBSERVER=1
+        START_DATABASE=1
+        shift
+        ;;
+esac
+
+PRELOAD=0
+OVERWRITE_USER_AUTH=0
+
+while [ $# -gt 0 ] && [ "x$(expr substr "${1:-empty}" 1 2)" = "x--" ] ; do
+    case "$1" in
+        # global options
+        --broker)
+            # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+            BROKER="$1 $2"
+            shift 2
+            ;;
+        --brokerauth)
+            # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+            BROKERAUTH="$2"
+            shift 2
+            ;;
+        --brokerrootcert)
+            # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+            BROKERROOTCERT="$2"
+            shift 2
+            ;;
+        --autocalibration)
+            # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+            AUTOCALIBRATION="$1 $2"
+            shift 2
+            ;;
+        --enable-mlops-flow)
+            # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+            ENABLE_MLOPS_FLOW=true
+            shift
+            ;;
+        --dbtype)
+            DBTYPE="$2"
+            shift 2
+            ;;
+
+        # webserver options
+        --nointerface)
+            echo Not running interface
+            START_WEBSERVER=0
+            shift
+            ;;
+        --debug)
+            echo Setting DEBUG=True
+            DEBUG=1
+            shift
+            ;;
+        # database options
+        --nopostgres)
+            # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+            START_DATABASE=0
+            shift
+            ;;
+        --preloadexample)
+            # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+            PRELOAD=1
+            shift
+            ;;
+        --overwrite-user-auth)
+            OVERWRITE_USER_AUTH=1
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+SETTINGS_FILE="${MANAGERDIR}/manager/settings.py"
+
+if [ "$DBTYPE" = "postgres" ]; then
+    ENGINE="django.db.backends.postgresql_psycopg2"
+    # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+    PORT=${DBPORT:-5432}
+elif [ "$DBTYPE" = "mysql" ]; then
+    ENGINE="django.db.backends.mysql"
+    # shellcheck disable=SC2034 # accepted for CLI compatibility; not consumed by this script
+    PORT=${DBPORT:-3306}
+else
+    echo "Unsupported DBTYPE: $DBTYPE"
+    DBTYPE=""
+fi
+
+grep -E "ENGINE|HOST|PORT|PASSWORD" "$SETTINGS_FILE"
+echo "Database configuration complete"
+# Debug
+if [[ ${DEBUG} -eq 1 ]] ; then
+    echo "WARNING: Setting DEBUG = True"
+    sed -i "s/DEBUG = False/DEBUG = True/g" ${MANAGERDIR}/manager/settings.py
+fi
+
+# Create a symbolic link to secrets directory if needed
+if [[ ! -e ${RUNSECRETS} && -n "${SECRETSDIR}" && -d "${SECRETSDIR}" ]]; then
+    echo "Creating symbolic link to secrets directory"
+    ln -s "${SECRETSDIR}" "${RUNSECRETS}"
+fi
+if [ -e ${RUNSECRETS}/django/secrets.py ] ; then
+    cp ${RUNSECRETS}/django/secrets.py ${MANAGERDIR}/manager/secrets.py
+fi
+if [ -e ${MANAGERDIR}/manager/secrets.py ] ; then
+    DBPASS=$(sed -r -n -e "/DATABASE_PASSWORD=/s/.*'([^']+)'/\1/p" \
+                 ${MANAGERDIR}/manager/secrets.py)
+fi
+
+export -n DBPASS SUPASS
+export DBTYPE ENGINE DBHOST DBPORT
+
+if [ -n "$DBTYPE" ]; then
+    # First run: the persisted migrations dir needs an __init__.py to be a valid package.
+    MIGRATIONS_MARKER="${DBROOT}/migrations/__init__.py"
+    if [ ! -e "${MIGRATIONS_MARKER}" ]; then
+        mkdir -p "$(dirname "${MIGRATIONS_MARKER}")"
+        touch "${MIGRATIONS_MARKER}"
+    fi
+
+    # ALWAYS apply migrations
+    cd ${MANAGERDIR}
+    echo "==> Applying pending migrations..."
+    ./manage.py migrate --noinput
+
+    # Idempotent re-ensure from manager.default_assets (live SoT). Migration
+    # 0005 seeds a frozen snapshot once; this covers deleted rows on every start.
+    echo "==> Initializing default Asset3D objects..."
+    ./manage.py init_default_assets
+    ./manage.py updatedbstatus --not-ready
+
+    if [ -z "${OVERWRITE_USER_AUTH}" ]; then
+        find -L ${RUNSECRETS} -name "*.auth" -print0 | LC_ALL=C sort -z | xargs -0 -I {} ./manage.py createuser --skip-existing "{}"
+    else
+        find -L ${RUNSECRETS} -name "*.auth" -print0 | LC_ALL=C sort -z | xargs -0 -I {} ./manage.py createuser "{}"
+    fi
+    echo ''
+    echo '#############'
+    echo "Adding django admin"
+    echo '#############'
+
+    if ! (./manage.py shell -c \
+        "from django.contrib.auth import get_user_model; \
+        User = get_user_model(); \
+        exit(0) if User.objects.filter(username='admin').exists() else exit(1)"); then
+
+        (DJANGO_SUPERUSER_PASSWORD="${SUPASS}" ./manage.py createsuperuser \
+            --no-input \
+            --username=admin \
+            --email=admin@domain.com)
+    fi
+    (./manage.py updatedbstatus --ready)
+fi
+
+WAITPID=""
+
+if [ ${START_WEBSERVER} = 1 ] ; then
+    source /usr/local/bin/webserver-init
+fi
+
+echo "Took ${SECONDS} seconds"
+echo "Container is ready"
+# for kubernetes readinessProbe
+touch /tmp/healthy
+
+if [ -n "${WAITPID}" ] ; then
+    IFS=' '
+    MULTISTAT=""
+    for pid in ${WAITPID} ; do
+        tail --pid=${pid} -f /dev/null
+        wait ${pid}
+        MULTISTAT="${MULTISTAT} $?"
+    done
+    for STATUS in ${MULTISTAT} ; do
+        if [ $STATUS != 0 ] ; then
+            break
+        fi
+    done
+else
+    if [ "${DO_SHELL}" = 'user' ] ; then
+        if [ $# -gt 0 ] ; then
+            # echo "Starting shell with command: $@"
+            IFS=
+            sudo -u ${WSUSER} -E -H -s "$@"
+        else
+            # echo "Starting shell"
+            su ${WSUSER}
+        fi
+    elif [ "${DO_SHELL}" = 'super' ] ; then
+        if [ $# -gt 0 ] ; then
+            # echo "Starting super shell with command: $@"
+            /bin/bash -c "$@"
+        else
+            # echo "Starting super shell"
+            /bin/bash
+        fi
+    else
+        if [ $# -gt 0 ] ; then
+            IFS=
+            sudo -u ${WSUSER} -E -H "$@"
+        else
+            su ${WSUSER}
+        fi
+    fi
+    STATUS=$?
+fi
+#echo "scenescape exit status:" ${STATUS}
+exit ${STATUS}

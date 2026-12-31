@@ -1,0 +1,1340 @@
+[
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/01: Create scene with only required properties",
+    "test_steps": [
+      {
+        "step_name": "Create Scene",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Scene1",
+            "use_tracker": true,
+            "output_lla": false
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "SCENE_UID": "uid"
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/02: Create scene with full valid payload",
+    "test_steps": [
+      {
+        "step_name": "Create Scene",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Scene2",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_translation": [12.2, 248, 12],
+            "mesh_rotation": [12.2, 248, 12],
+            "mesh_scale": [1, 1, 1]
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "SCENE_UID_FULL": "uid"
+        }
+      },
+      {
+        "step_name": "Delete Scene",
+        "api": "scene",
+        "method": "deleteScene",
+        "request": {
+          "uid": "${SCENE_UID_FULL}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/03: Create scene with missing required name property",
+    "test_steps": [
+      {
+        "step_name": "Create Scene",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "use_tracker": true,
+            "output_lla": false
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/04: Create scene with mesh_translation below min length",
+    "test_steps": [
+      {
+        "step_name": "Create Scene",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Scene_MeshTranslation_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_translation": [1.0, 2.0]
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/05: Create scene with mesh_rotation below min length",
+    "test_steps": [
+      {
+        "step_name": "Create Scene",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Scene_MeshRotation_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_rotation": [12.2, 248]
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/06: Create scene with mesh_scale below min length",
+    "test_steps": [
+      {
+        "step_name": "Create Scene",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Scene_MeshScale_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_scale": [1.0, 1.0]
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/07: Create scene with tracker_config below min length",
+    "test_steps": [
+      {
+        "step_name": "Create Scene",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Scene_TrackerConfig_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "tracker_config": []
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/08: Update scene with minimal valid payload",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {
+            "name": "Scene1_Updated",
+            "use_tracker": false,
+            "output_lla": false
+          }
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify scene was updated",
+        "api": "scene",
+        "method": "getScene",
+        "request": {
+          "uid": "${SCENE_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        },
+        "expected_body": {
+          "uid": "${SCENE_UID}",
+          "name": "Scene1_Updated",
+          "map_type": "map_upload",
+          "use_tracker": false,
+          "output_lla": false,
+          "mesh_translation": [0, 0, 0],
+          "mesh_rotation": [0, 0, 0],
+          "mesh_scale": [1.0, 1.0, 1.0],
+          "regulated_rate": 30.0,
+          "external_update_rate": 30.0,
+          "camera_calibration": "Manual",
+          "apriltag_size": 0.162,
+          "number_of_localizations": 50,
+          "global_feature": "netvlad",
+          "local_feature": {
+            "sift": {}
+          },
+          "matcher": {
+            "NN-ratio": {}
+          },
+          "minimum_number_of_matches": 20,
+          "inlier_threshold": 0.5,
+          "geospatial_provider": "google",
+          "map_zoom": 15.0,
+          "map_bearing": 0.0,
+          "map_contributor": ""
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/09: Update scene with full valid payload",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {
+            "name": "Scene1_Updated_Full",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_translation": [12.2, 248, 12.0],
+            "mesh_rotation": [12.2, 248, 12.0],
+            "mesh_scale": [2.0, 2.0, 2.0]
+          }
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/10: Get scene by uid",
+    "test_steps": [
+      {
+        "step_name": "Get scene by uid and verify it was updated",
+        "api": "scene",
+        "method": "getScene",
+        "request": {
+          "uid": "${SCENE_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        },
+        "expected_body": {
+          "uid": "${SCENE_UID}",
+          "name": "Scene1_Updated_Full",
+          "map_type": "map_upload",
+          "use_tracker": true,
+          "output_lla": false,
+          "mesh_translation": [12.2, 248.0, 12.0],
+          "mesh_rotation": [12.2, 248.0, 12.0],
+          "mesh_scale": [2.0, 2.0, 2.0],
+          "regulated_rate": 30.0,
+          "external_update_rate": 30.0,
+          "camera_calibration": "Manual",
+          "apriltag_size": 0.162,
+          "number_of_localizations": 50,
+          "global_feature": "netvlad",
+          "local_feature": {
+            "sift": {}
+          },
+          "matcher": {
+            "NN-ratio": {}
+          },
+          "minimum_number_of_matches": 20,
+          "inlier_threshold": 0.5,
+          "geospatial_provider": "google",
+          "map_zoom": 15.0,
+          "map_bearing": 0.0,
+          "map_contributor": ""
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/11: Update scene with empty required body",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {}
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/12: Update scene with mesh_translation below min length",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {
+            "name": "Scene_Update_MeshTranslation_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_translation": [1.0]
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/13: Update scene with mesh_rotation below min length",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {
+            "name": "Scene_Update_MeshRotation_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_rotation": [0.0, 0.0]
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/14: Update scene with mesh_scale below min length",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {
+            "name": "Scene_Update_MeshScale_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "mesh_scale": [1.0]
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/15: Update scene with tracker_config below min length",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {
+            "name": "Scene_Update_TrackerConfig_Invalid",
+            "use_tracker": true,
+            "output_lla": false,
+            "tracker_config": []
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/16: Update scene with read only uid property in body",
+    "test_steps": [
+      {
+        "step_name": "Update Scene",
+        "api": "scene",
+        "method": "updateScene",
+        "request": {
+          "uid": "${SCENE_UID}",
+          "body": {
+            "name": "Scene_Invalid_UID",
+            "use_tracker": true,
+            "output_lla": false,
+            "uid": "invalid"
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/17: Get non existent scene",
+    "test_steps": [
+      {
+        "step_name": "Get Scene",
+        "api": "scene",
+        "method": "getScene",
+        "request": {
+          "uid": "123"
+        },
+        "expected_status": {
+          "status_code": 404
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/18: Get all scenes",
+    "test_steps": [
+      {
+        "step_name": "Get all Scenes",
+        "api": "scene",
+        "method": "getScenes",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 3
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/19: Create valid local child scene link",
+    "test_steps": [
+      {
+        "step_name": "Create Scene A",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Circular_Dep_Scene_A",
+            "use_tracker": true,
+            "output_lla": false
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CIRC_SCENE_A_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create Scene B",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Circular_Dep_Scene_B",
+            "use_tracker": true,
+            "output_lla": false
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CIRC_SCENE_B_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create Scene C",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Circular_Dep_Scene_C",
+            "use_tracker": true,
+            "output_lla": false
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CIRC_SCENE_C_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create Scene D",
+        "api": "scene",
+        "method": "createScene",
+        "request": {
+          "body": {
+            "name": "Circular_Dep_Scene_D",
+            "use_tracker": true,
+            "output_lla": false
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CIRC_SCENE_D_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/20: Get child scenes",
+    "test_steps": [
+      {
+        "step_name": "Get child scenes and verify link exists",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "expected_body": {
+          "count": 1,
+          "next": null,
+          "previous": null,
+          "results": [
+            {
+              "uid": "${CHILD_LINK_UID}",
+              "child_type": "local",
+              "transform": {
+                "translation": [0.0, 0.0, 0.0],
+                "rotation": [0.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0]
+              },
+              "name": "Circular_Dep_Scene_B",
+              "child": "${CIRC_SCENE_B_UID}",
+              "parent": "${CIRC_SCENE_A_UID}",
+              "retrack": true,
+              "transform_type": "matrix",
+              "transform1": 1.0,
+              "transform2": 0.0,
+              "transform3": 0.0,
+              "transform4": 0.0,
+              "transform5": 0.0,
+              "transform6": 1.0,
+              "transform7": 0.0,
+              "transform8": 0.0,
+              "transform9": 0.0,
+              "transform10": 0.0,
+              "transform11": 1.0,
+              "transform12": 0.0,
+              "transform13": 0.0,
+              "transform14": 0.0,
+              "transform15": 0.0,
+              "transform16": 1.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/21: Delete valid local child scene link",
+    "test_steps": [
+      {
+        "step_name": "Delete child link A -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/22: Prevent self reference child scene link",
+    "test_steps": [
+      {
+        "step_name": "Attempt to link scene A as its own child",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_A_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/23: Prevent direct two nodes circular dependency",
+    "test_steps": [
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Attempt to create reverse link B -> A (direct cycle)",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_B_UID}",
+            "child": "${CIRC_SCENE_A_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      },
+      {
+        "step_name": "Delete child link A -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/24: Prevent three nodes transitive circular dependency via root",
+    "test_steps": [
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create child link B -> C",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_B_UID}",
+            "child": "${CIRC_SCENE_C_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_BC_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Attempt to create link C -> A (transitive cycle back to root)",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_C_UID}",
+            "child": "${CIRC_SCENE_A_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      },
+      {
+        "step_name": "Delete child link B -> C",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_BC_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Delete child link A -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/25: Prevent duplicate child scene link",
+    "test_steps": [
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Attempt to create same link A -> B again",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      },
+      {
+        "step_name": "Delete child link A -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/26: Create valid linear chain of child scenes",
+    "test_steps": [
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create child link B -> C",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_B_UID}",
+            "child": "${CIRC_SCENE_C_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_BC_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Verify both chain links exist in list",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 2
+        }
+      },
+      {
+        "step_name": "Delete child link B -> C",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_BC_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Delete child link A -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/27: Create valid tree with multiple children from same parent",
+    "test_steps": [
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create child link A -> C (same parent, different child)",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_C_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_AC_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Verify both tree links exist in list",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 2
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/28: Prevent sibling connection between child scenes",
+    "test_steps": [
+      {
+        "step_name": "Attempt to create sibling link B -> C (C already has parent A)",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_B_UID}",
+            "child": "${CIRC_SCENE_C_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      },
+      {
+        "step_name": "Delete child link A -> C",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_AC_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Delete child link A -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/29: Prevent circular dependency via update of existing child link",
+    "test_steps": [
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Create child link B -> C",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_B_UID}",
+            "child": "${CIRC_SCENE_C_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_BC_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Attempt to update link A -> B to C -> B (creates cycle with B -> C)",
+        "api": "child",
+        "method": "updateChildScene",
+        "request": {
+          "uid": "${CHILD_LINK_UID}",
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_C_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      },
+      {
+        "step_name": "Delete child link B -> C",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_BC_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Delete child link A -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/30: Update child scene link to a different parent",
+    "test_steps": [
+      {
+        "step_name": "Create child link A -> B",
+        "api": "child",
+        "method": "createChildScene",
+        "request": {
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_A_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 201
+        },
+        "save": {
+          "CHILD_LINK_UID": "uid"
+        }
+      },
+      {
+        "step_name": "Update parent link of B from A to D",
+        "api": "child",
+        "method": "updateChildScene",
+        "request": {
+          "uid": "${CHILD_LINK_UID}",
+          "body": {
+            "child_type": "local",
+            "parent": "${CIRC_SCENE_D_UID}",
+            "child": "${CIRC_SCENE_B_UID}"
+          }
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify one child scene link remains",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 1
+        }
+      },
+      {
+        "step_name": "Delete child link D -> B",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "${CHILD_LINK_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify no child scene links remain",
+        "api": "child",
+        "method": "getChildScene",
+        "request": {},
+        "expected_status": {
+          "status_code": 200
+        },
+        "validate": {
+          "count": 0
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/31: Delete scenes by uid",
+    "test_steps": [
+      {
+        "step_name": "Delete Scene",
+        "api": "scene",
+        "method": "deleteScene",
+        "request": {
+          "uid": "${SCENE_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Verify scene is deleted",
+        "api": "scene",
+        "method": "getScene",
+        "request": {
+          "uid": "${SCENE_UID}"
+        },
+        "expected_status": {
+          "status_code": 404
+        }
+      },
+      {
+        "step_name": "Delete Scene A",
+        "api": "scene",
+        "method": "deleteScene",
+        "request": {
+          "uid": "${CIRC_SCENE_A_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Delete Scene B",
+        "api": "scene",
+        "method": "deleteScene",
+        "request": {
+          "uid": "${CIRC_SCENE_B_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Delete Scene C",
+        "api": "scene",
+        "method": "deleteScene",
+        "request": {
+          "uid": "${CIRC_SCENE_C_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      },
+      {
+        "step_name": "Delete Scene D",
+        "api": "scene",
+        "method": "deleteScene",
+        "request": {
+          "uid": "${CIRC_SCENE_D_UID}"
+        },
+        "expected_status": {
+          "status_code": 200
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/32: Delete non existent scene",
+    "test_steps": [
+      {
+        "step_name": "Delete Scene",
+        "api": "scene",
+        "method": "deleteScene",
+        "request": {
+          "uid": "123"
+        },
+        "expected_status": {
+          "status_code": 404
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/33: Delete non existent child scene link",
+    "test_steps": [
+      {
+        "step_name": "Delete Child Scene Link with non existent uid",
+        "api": "child",
+        "method": "deleteChildSceneLink",
+        "request": {
+          "uid": "00000000-0000-4000-8000-000000000099"
+        },
+        "expected_status": {
+          "status_code": 404
+        }
+      }
+    ]
+  },
+  {
+    "test_name": "Vision_AI/SSCAPE/API/SCENE/34: POST /import-scene/ without zipFile returns 400",
+    "test_steps": [
+      {
+        "step_name": "POST documented import-scene path",
+        "api": "scene",
+        "method": "request",
+        "request": {
+          "method": "POST",
+          "path": "import-scene/",
+          "json": {},
+          "allow_redirects": false
+        },
+        "expected_status": {
+          "status_code": 400
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+/*
+ * SPDX-FileCopyrightText: (C) 2025 Intel Corporation
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#titlearea {
+  background-color: #343a40;
+  color: white;
+}
+
+/* #projectlogo img {
+  width: 12rem;
+  margin: 0.5rem 0 0 0.5rem;
+} */
+
+#MSearchBox {
+  display: none;
+}
